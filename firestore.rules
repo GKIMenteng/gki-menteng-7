@@ -14,13 +14,17 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // Admins are granted either through an `admin: true` custom claim or by
-    // having a document in the `admins` collection. Create the first admin
-    // document from the Firebase console to bootstrap access.
+    // Admins are granted through a custom claim, an admins allow-list entry,
+    // or an admin role on their user profile. Profile rules below prevent
+    // users from changing their own role.
     function isAdmin() {
       return isSignedIn() && (
         request.auth.token.get('admin', false) == true ||
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (
+          exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') == 'admin'
+        )
       );
     }
 

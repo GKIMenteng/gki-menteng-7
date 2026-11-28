@@ -67,6 +67,10 @@ export const checkAdminAccess = async (uid) => {
   const firestore = await getDb()
   if (!firestore) return false
 
-  const snapshot = await firestore.getDoc(firestore.doc(firestore.db, 'admins', uid))
-  return snapshot.exists()
+  const [adminSnapshot, profileSnapshot] = await Promise.all([
+    firestore.getDoc(firestore.doc(firestore.db, 'admins', uid)),
+    firestore.getDoc(firestore.doc(firestore.db, 'users', uid)),
+  ])
+
+  return adminSnapshot.exists() || String(profileSnapshot.data()?.role ?? '').toLowerCase() === 'admin'
 }
