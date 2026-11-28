@@ -2,7 +2,9 @@
 import { reactive, ref } from 'vue'
 import AdminModal from '@/components/admin/AdminModal.vue'
 import ConfirmDialog from '@/components/admin/ConfirmDialog.vue'
+import RichTextEditor from '@/components/admin/RichTextEditor.vue'
 import { useChurchStore } from '@/stores/church'
+import { RouterLink } from 'vue-router'
 import {
   CalendarDaysIcon,
   CheckCircleIcon,
@@ -15,6 +17,20 @@ import {
 } from '@heroicons/vue/24/outline'
 
 const church = useChurchStore()
+const volunteerRoles = ['Musician', 'Multimedia', 'Streaming']
+const volunteerGroups = [
+  { role: 'Musician', required: true },
+  { role: 'Multimedia', required: true },
+  { role: 'Streaming', required: false },
+]
+const rolesFor = (volunteer) =>
+  Array.isArray(volunteer.roles) ? volunteer.roles : volunteer.role ? [volunteer.role] : []
+const volunteersFor = (role) =>
+  church.volunteers.filter((volunteer) => volunteer.status === 'active' && rolesFor(volunteer).includes(role))
+const assignmentsFor = (event, role) => {
+  const ids = event.volunteerAssignments?.[role] ?? []
+  return ids.map((id) => church.volunteers.find((volunteer) => volunteer.id === id)).filter(Boolean)
+}
 
 const eventTypes = ['worship', 'study', 'youth', 'prayer', 'ministry']
 
@@ -42,6 +58,7 @@ const form = reactive({
   location: '',
   type: 'worship',
   description: '',
+  volunteerAssignments: { Musician: [], Multimedia: [], Streaming: [] },
 })
 
 const resetForm = () => {
@@ -52,6 +69,7 @@ const resetForm = () => {
     location: '',
     type: 'worship',
     description: '',
+    volunteerAssignments: { Musician: [], Multimedia: [], Streaming: [] },
   })
 }
 
@@ -72,6 +90,11 @@ const openEdit = (item) => {
     location: item.location ?? '',
     type: item.type ?? 'worship',
     description: item.description ?? '',
+    volunteerAssignments: {
+      Musician: [...(item.volunteerAssignments?.Musician ?? [])],
+      Multimedia: [...(item.volunteerAssignments?.Multimedia ?? [])],
+      Streaming: [...(item.volunteerAssignments?.Streaming ?? [])],
+    },
   })
   formError.value = ''
   modalOpen.value = true
@@ -84,6 +107,10 @@ const save = async () => {
   }
   if (!form.date) {
     formError.value = 'Please choose a date.'
+    return
+  }
+  if (!form.volunteerAssignments.Musician.length || !form.volunteerAssignments.Multimedia.length) {
+    formError.value = 'Choose at least one active Musician and one active Multimedia volunteer.'
     return
   }
 
@@ -99,6 +126,11 @@ const save = async () => {
       location: form.location.trim(),
       type: form.type,
       description: form.description.trim(),
+      volunteerAssignments: {
+        Musician: [...form.volunteerAssignments.Musician],
+        Multimedia: [...form.volunteerAssignments.Multimedia],
+        Streaming: [...form.volunteerAssignments.Streaming],
+      },
     }
 
     if (editingId.value) {
@@ -211,6 +243,15 @@ const formatDate = (value) => {
               <MapPinIcon class="h-3.5 w-3.5" /> {{ item.location }}
             </span>
           </p>
+          <div v-if="item.volunteerAssignments" class="mt-3 flex flex-wrap gap-1.5">
+            <span
+              v-for="role in volunteerRoles.filter((name) => assignmentsFor(item, name).length)"
+              :key="role"
+              class="rounded-full bg-royal-50 px-2.5 py-1 text-[10px] font-semibold text-royal-800"
+            >
+              {{ role }}: {{ assignmentsFor(item, role).map((volunteer) => volunteer.name).join(', ') }}
+            </span>
+          </div>
         </div>
 
         <div class="flex flex-shrink-0 gap-2">
@@ -258,15 +299,51 @@ const formatDate = (value) => {
           </div>
         </div>
 
+        <section class="space-y-3 rounded-2xl border border-royal-100 bg-navy-50/60 p-4 sm:p-5">
+          <div>
+            <h3 class="font-serif text-lg font-bold text-royal-900">Serving team</h3>
+            <p class="mt-1 text-xs leading-relaxed text-navy-500">Choose active volunteers from your volunteer list. Musician and Multimedia are required; Streaming is optional.</p>
+          </div>
+
+          <div v-for="group in volunteerGroups" :key="group.role" class="rounded-xl border border-royal-100 bg-white p-3 sm:p-4">
+            <div class="mb-3 flex flex-wrap items-center gap-2">
+              <h4 class="text-sm font-bold text-royal-900">{{ group.role }}</h4>
+              <span :class="group.required ? 'bg-gold-100 text-gold-800' : 'bg-navy-100 text-navy-600'" class="rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider">
+                {{ group.required ? 'Required' : 'Optional' }}
+              </span>
+              <span class="text-xs text-navy-400">Select one or more</span>
+            </div>
+            <div v-if="volunteersFor(group.role).length" class="grid gap-2 sm:grid-cols-2">
+              <label
+                v-for="volunteer in volunteersFor(group.role)"
+                :key="volunteer.id"
+                :class="[
+                  'flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 transition-all focus-within:ring-2 focus-within:ring-gold-300 focus-within:ring-offset-2',
+                  form.volunteerAssignments[group.role].includes(volunteer.id) ? 'border-royal-300 bg-royal-50 shadow-sm' : 'border-navy-100 bg-white hover:border-royal-200',
+                ]"
+              >
+                <input v-model="form.volunteerAssignments[group.role]" type="checkbox" :value="volunteer.id" class="h-4 w-4 rounded border-royal-200 accent-royal-700" />
+                <span class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-royal-700 to-royal-950 text-[10px] font-bold text-white">
+                  {{ volunteer.avatar || volunteer.name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase() }}
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate text-sm font-semibold text-navy-800">{{ volunteer.name }}</span>
+                  <span v-if="group.role === 'Musician' && (volunteer.subroles?.length || volunteer.subrole)" class="block truncate text-[11px] text-navy-500">
+                    {{ (volunteer.subroles?.length ? volunteer.subroles : [volunteer.subrole]).join(', ') }}
+                  </span>
+                </span>
+              </label>
+            </div>
+            <p v-else class="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
+              No active {{ group.role }} volunteers available.
+              <RouterLink :to="{ name: 'admin-volunteers' }" class="font-bold underline underline-offset-2">Manage volunteers</RouterLink>
+            </p>
+          </div>
+        </section>
+
         <div>
           <label class="label-luxe" for="event-description">Description</label>
-          <textarea
-            id="event-description"
-            v-model="form.description"
-            rows="3"
-            class="input-luxe"
-            placeholder="Optional details about the event."
-          ></textarea>
+          <RichTextEditor id="event-description" v-model="form.description" placeholder="Optional details about the event." />
         </div>
 
         <div

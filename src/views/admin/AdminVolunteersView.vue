@@ -12,6 +12,7 @@ import {
   PencilSquareIcon,
   PhoneIcon,
   PlusIcon,
+  SpeakerWaveIcon,
   TrashIcon,
   UserGroupIcon,
   VideoCameraIcon,
@@ -22,6 +23,7 @@ const roleOptions = [
   { value: 'Musician', icon: MusicalNoteIcon },
   { value: 'Streaming', icon: VideoCameraIcon },
   { value: 'Multimedia', icon: ComputerDesktopIcon },
+  { value: 'Soundman', icon: SpeakerWaveIcon },
 ]
 const volunteerRoles = roleOptions.map((role) => role.value)
 const roleIcons = Object.fromEntries(roleOptions.map((role) => [role.value, role.icon]))

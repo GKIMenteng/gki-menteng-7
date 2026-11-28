@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useChurchStore } from '@/stores/church'
+import { sanitizeRichText } from '@/utils/richText'
 import { ChevronLeftIcon, ChevronRightIcon, CalendarDaysIcon, ClockIcon, MapPinIcon } from '@heroicons/vue/24/outline'
 
 const store = useChurchStore()
@@ -38,6 +39,15 @@ const calendarDays = computed(() => {
 })
 
 const eventsForDate = (dateStr) => store.displayEvents.filter((e) => e.date === dateStr)
+const eventTeamFor = (event) =>
+  ['Musician', 'Multimedia', 'Streaming']
+    .map((role) => ({
+      role,
+      names: (event.volunteerAssignments?.[role] ?? [])
+        .map((id) => store.volunteers.find((volunteer) => volunteer.id === id)?.name)
+        .filter(Boolean),
+    }))
+    .filter((group) => group.names.length)
 
 const typeColors = {
   worship: 'bg-royal-100 text-royal-800 border-royal-300',
@@ -211,7 +221,13 @@ const selectedEvents = computed(() => (selectedDate.value ? eventsForDate(select
                   <p v-if="ev.location" class="mt-0.5 flex items-center gap-1 text-xs opacity-80">
                     <MapPinIcon class="h-3.5 w-3.5" /> {{ ev.location }}
                   </p>
-                  <p v-if="ev.description" class="mt-2 text-xs leading-relaxed opacity-90">{{ ev.description }}</p>
+                  <div v-if="ev.description" class="rich-content mt-2 text-xs leading-relaxed opacity-90" v-html="sanitizeRichText(ev.description)"></div>
+                  <div v-if="eventTeamFor(ev).length" class="mt-3 border-t border-current/10 pt-2">
+                    <p class="mb-1 text-[10px] font-bold uppercase tracking-wider opacity-70">Serving team</p>
+                    <p v-for="group in eventTeamFor(ev)" :key="group.role" class="text-xs">
+                      <span class="font-semibold">{{ group.role }}:</span> {{ group.names.join(', ') }}
+                    </p>
+                  </div>
                 </div>
               </div>
               <p v-else class="text-sm text-navy-500">No events on this day.</p>

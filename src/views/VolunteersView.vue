@@ -6,6 +6,7 @@ import {
   ComputerDesktopIcon,
   MagnifyingGlassIcon,
   MusicalNoteIcon,
+  SpeakerWaveIcon,
   UserGroupIcon,
   VideoCameraIcon,
 } from '@heroicons/vue/24/outline'
@@ -17,6 +18,7 @@ const roleIcons = {
   Musician: MusicalNoteIcon,
   Streaming: VideoCameraIcon,
   Multimedia: ComputerDesktopIcon,
+  Soundman: SpeakerWaveIcon,
 }
 
 const rolesFor = (volunteer) =>
