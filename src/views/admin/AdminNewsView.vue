@@ -1,8 +1,9 @@
 <script setup>
-import { reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import AdminModal from '@/components/admin/AdminModal.vue'
 import ConfirmDialog from '@/components/admin/ConfirmDialog.vue'
 import { useChurchStore } from '@/stores/church'
+import { prepareGoogleDriveUpload, uploadNewsletterPdf } from '@/services/googleDrive'
 import {
   CheckCircleIcon,
   ExclamationTriangleIcon,
@@ -13,6 +14,7 @@ import {
 } from '@heroicons/vue/24/outline'
 
 const church = useChurchStore()
+const categories = ['Information', 'Newsletter']
 
 const modalOpen = ref(false)
 const editingId = ref(null)
@@ -22,27 +24,35 @@ const message = ref('')
 
 const deleteTarget = ref(null)
 const deleting = ref(false)
+const selectedPdf = ref(null)
+const newsletterPdf = ref(null)
 
 const form = reactive({
   title: '',
   excerpt: '',
-  category: '',
+  category: 'Information',
   date: '',
   author: '',
   image: '',
   featured: false,
 })
 
+const isNewsletter = computed(() => form.category === 'Newsletter')
+
+onMounted(() => prepareGoogleDriveUpload().catch(() => {}))
+
 const resetForm = () => {
   Object.assign(form, {
     title: '',
     excerpt: '',
-    category: '',
+    category: 'Information',
     date: '',
     author: '',
     image: '',
     featured: false,
   })
+  selectedPdf.value = null
+  newsletterPdf.value = null
 }
 
 const openCreate = () => {
@@ -58,14 +68,31 @@ const openEdit = (item) => {
   Object.assign(form, {
     title: item.title ?? '',
     excerpt: item.excerpt ?? '',
-    category: item.category ?? '',
+    category: categories.includes(item.category) ? item.category : 'Information',
     date: item.date ?? '',
     author: item.author ?? '',
     image: item.image ?? '',
     featured: Boolean(item.featured),
   })
+  selectedPdf.value = null
+  newsletterPdf.value = item.pdf ?? null
   formError.value = ''
   modalOpen.value = true
+}
+
+const onPdfChange = (event) => {
+  const file = event.target.files?.[0] ?? null
+  formError.value = ''
+  selectedPdf.value = file
+  if (!file) return
+
+  if (!file.name.toLowerCase().endsWith('.pdf') || (file.type && file.type !== 'application/pdf')) {
+    selectedPdf.value = null
+    formError.value = 'Choose a PDF file.'
+  } else if (file.size > 25 * 1024 * 1024) {
+    selectedPdf.value = null
+    formError.value = 'PDF files must be 25 MB or smaller.'
+  }
 }
 
 const save = async () => {
@@ -77,20 +104,34 @@ const save = async () => {
     formError.value = 'Please choose a date.'
     return
   }
+  if (!categories.includes(form.category)) {
+    formError.value = 'Choose Information or Newsletter.'
+    return
+  }
+  if (isNewsletter.value && !selectedPdf.value && !newsletterPdf.value) {
+    formError.value = 'Upload a PDF for this newsletter.'
+    return
+  }
 
   saving.value = true
   formError.value = ''
   message.value = ''
 
   try {
+    let pdf = newsletterPdf.value
+    if (isNewsletter.value && selectedPdf.value) {
+      pdf = await uploadNewsletterPdf(selectedPdf.value)
+    }
+
     const payload = {
       title: form.title.trim(),
-      excerpt: form.excerpt.trim(),
-      category: form.category.trim() || 'Announcement',
+      excerpt: isNewsletter.value ? '' : form.excerpt.trim(),
+      category: form.category,
       date: form.date,
       author: form.author.trim() || 'Church Admin',
       image: form.image.trim(),
       featured: form.featured,
+      pdf: isNewsletter.value ? pdf : null,
     }
 
     if (editingId.value) {
@@ -191,6 +232,9 @@ const formatDate = (value) => {
             <span class="rounded-full bg-gold-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-gold-700">
               {{ item.category || 'News' }}
             </span>
+            <span v-if="item.category === 'Newsletter' && item.pdf?.name" class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+              PDF attached
+            </span>
             <span
               v-if="item.featured"
               class="rounded-full bg-royal-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-royal-700"
@@ -230,7 +274,9 @@ const formatDate = (value) => {
         <div class="grid gap-4 sm:grid-cols-2">
           <div>
             <label class="label-luxe" for="news-category">Category</label>
-            <input id="news-category" v-model="form.category" class="input-luxe" placeholder="e.g. Youth" />
+            <select id="news-category" v-model="form.category" class="input-luxe">
+              <option v-for="category in categories" :key="category" :value="category">{{ category }}</option>
+            </select>
           </div>
           <div>
             <label class="label-luxe" for="news-date">Date</label>
@@ -257,7 +303,23 @@ const formatDate = (value) => {
           <input id="news-image" v-model="form.image" class="input-luxe" placeholder="https://…" />
         </div>
 
-        <div>
+        <div v-if="isNewsletter" class="rounded-2xl border border-royal-100 bg-navy-50/50 p-4">
+          <label class="label-luxe" for="newsletter-pdf">Newsletter PDF</label>
+          <input
+            id="newsletter-pdf"
+            type="file"
+            accept="application/pdf,.pdf"
+            class="input-luxe file:mr-3 file:rounded-lg file:border-0 file:bg-royal-100 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-royal-800"
+            @change="onPdfChange"
+          />
+          <p class="mt-2 text-xs leading-relaxed text-navy-500">Choose a PDF up to 25 MB. It uploads to the configured Google Drive folder when you save and is shared as a public view link.</p>
+          <p v-if="selectedPdf" class="mt-2 truncate text-sm font-semibold text-royal-800">New file: {{ selectedPdf.name }}</p>
+          <p v-else-if="newsletterPdf" class="mt-2 flex flex-wrap items-center gap-2 text-sm text-navy-600">
+            Current PDF: <a :href="newsletterPdf.url" target="_blank" rel="noopener noreferrer" class="truncate font-semibold text-royal-700 underline underline-offset-2">{{ newsletterPdf.name }}</a>
+          </p>
+        </div>
+
+        <div v-else>
           <label class="label-luxe" for="news-excerpt">Excerpt</label>
           <textarea
             id="news-excerpt"
@@ -278,7 +340,7 @@ const formatDate = (value) => {
         <div class="flex justify-end gap-3 pt-2">
           <button type="button" class="btn-outline" @click="modalOpen = false">Cancel</button>
           <button type="submit" class="btn-gold" :disabled="saving">
-            {{ saving ? 'Saving…' : editingId ? 'Save changes' : 'Publish article' }}
+            {{ saving ? (isNewsletter && selectedPdf ? 'Uploading PDF…' : 'Saving…') : editingId ? 'Save changes' : 'Publish article' }}
           </button>
         </div>
       </form>

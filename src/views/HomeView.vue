@@ -1,7 +1,7 @@
 <script setup>
 import { useChurchStore } from '@/stores/church'
 import StatCard from '@/components/StatCard.vue'
-import { ArrowRightIcon, ChevronDownIcon } from '@heroicons/vue/24/outline'
+import { ArrowRightIcon, ChevronDownIcon, DocumentTextIcon } from '@heroicons/vue/24/outline'
 
 const store = useChurchStore()
 </script>
@@ -105,6 +105,7 @@ const store = useChurchStore()
         >
           <div class="relative h-64 overflow-hidden">
             <img
+              v-if="item.image"
               :src="item.image"
               :alt="item.title"
               loading="lazy"
@@ -125,8 +126,18 @@ const store = useChurchStore()
             <h3 class="mb-3 font-serif text-xl font-bold text-royal-900 transition-colors duration-300 group-hover:text-royal-700">
               {{ item.title }}
             </h3>
-            <p class="line-clamp-2 text-sm leading-relaxed text-navy-600">{{ item.excerpt }}</p>
-            <span class="link-arrow mt-4 inline-flex text-sm">
+            <p v-if="item.category !== 'Newsletter'" class="line-clamp-2 text-sm leading-relaxed text-navy-600">{{ item.excerpt }}</p>
+            <a
+              v-else-if="item.pdf?.url"
+              :href="item.pdf.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="link-arrow mt-4 inline-flex text-sm"
+            >
+              <DocumentTextIcon class="h-4 w-4" /> Read newsletter PDF
+            </a>
+            <span v-else class="mt-4 inline-flex text-sm text-navy-400">Newsletter PDF is not available.</span>
+            <span v-if="item.category !== 'Newsletter'" class="link-arrow mt-4 inline-flex text-sm">
               Read story <ArrowRightIcon class="h-4 w-4" />
             </span>
           </div>

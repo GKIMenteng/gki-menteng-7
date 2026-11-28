@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useChurchStore } from '@/stores/church'
-import { ArrowRightIcon, NewspaperIcon } from '@heroicons/vue/24/outline'
+import { ArrowRightIcon, DocumentTextIcon, NewspaperIcon } from '@heroicons/vue/24/outline'
 
 const store = useChurchStore()
 const selectedCategory = ref('All')
@@ -79,7 +79,17 @@ const filteredNews = computed(() =>
             <h3 class="mb-2 font-serif text-lg font-bold leading-snug text-royal-950 transition-colors duration-300 group-hover:text-royal-700">
               {{ item.title }}
             </h3>
-            <p class="line-clamp-3 flex-1 text-sm leading-relaxed text-navy-600">{{ item.excerpt }}</p>
+            <p v-if="item.category !== 'Newsletter'" class="line-clamp-3 flex-1 text-sm leading-relaxed text-navy-600">{{ item.excerpt }}</p>
+            <a
+              v-else-if="item.pdf?.url"
+              :href="item.pdf.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="mt-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-royal-50 px-4 py-2 text-sm font-semibold text-royal-800 transition hover:bg-royal-100"
+            >
+              <DocumentTextIcon class="h-5 w-5" /> Read newsletter PDF
+            </a>
+            <p v-else class="flex-1 text-sm text-navy-400">Newsletter PDF is not available.</p>
             <div class="mt-5 flex items-center justify-between border-t border-royal-50 pt-4">
               <p class="truncate text-xs font-semibold text-royal-700">By {{ item.author }}</p>
               <ArrowRightIcon class="h-4 w-4 flex-shrink-0 text-gold-600 transition-transform duration-300 ease-luxe group-hover:translate-x-1" />
