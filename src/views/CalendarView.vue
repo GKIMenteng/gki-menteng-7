@@ -73,7 +73,9 @@ const nextMonth = () => {
 }
 
 const upcomingEvents = computed(() =>
-  [...store.displayEvents].sort((a, b) => a.date.localeCompare(b.date)),
+  [...store.displayEvents]
+    .filter((event) => event.date >= `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`)
+    .sort((a, b) => a.date.localeCompare(b.date)),
 )
 
 const selectedEvents = computed(() => (selectedDate.value ? eventsForDate(selectedDate.value) : []))
@@ -82,17 +84,19 @@ const selectedEvents = computed(() => (selectedDate.value ? eventsForDate(select
 <template>
   <div class="min-h-screen bg-gradient-to-b from-navy-50 to-white pt-20">
     <div class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-      <div v-reveal class="mb-12 text-center">
-        <span class="eyebrow">{{ store.displayHome.calendarBadge }}</span>
-        <h1 class="mt-2 font-serif text-4xl font-bold text-royal-900 md:text-5xl">{{ store.displayHome.calendarTitle }}</h1>
-        <p class="mx-auto mt-4 max-w-2xl text-navy-600">
+      <div v-reveal class="relative isolate mb-10 overflow-hidden rounded-3xl bg-gradient-to-br from-royal-950 via-royal-900 to-navy-950 px-5 py-12 text-center shadow-luxury sm:px-10 sm:py-16">
+        <div class="pointer-events-none absolute -right-10 -top-20 -z-10 h-64 w-64 rounded-full bg-gold-400/15 blur-3xl"></div>
+        <div class="pointer-events-none absolute -bottom-28 -left-8 -z-10 h-64 w-64 rounded-full bg-royal-400/20 blur-3xl"></div>
+        <span class="eyebrow text-gold-300">{{ store.displayHome.calendarBadge }}</span>
+        <h1 class="mt-3 font-serif text-3xl font-bold text-white sm:text-4xl md:text-5xl">{{ store.displayHome.calendarTitle }}</h1>
+        <p class="mx-auto mt-4 max-w-2xl text-sm leading-7 text-navy-100 sm:text-base">
           {{ store.displayHome.calendarDescription }}
         </p>
       </div>
 
       <div class="grid grid-cols-1 gap-8 lg:grid-cols-3">
         <!-- Calendar -->
-        <div v-reveal class="card lg:col-span-2">
+        <div v-reveal class="card !p-4 sm:!p-6 lg:col-span-2">
           <div class="mb-6 flex items-center justify-between">
             <button
               class="group rounded-xl p-2 text-royal-700 transition-all duration-300 ease-luxe hover:bg-royal-50 hover:text-royal-900"
@@ -201,12 +205,13 @@ const selectedEvents = computed(() => (selectedDate.value ? eventsForDate(select
                   :class="['rounded-lg border p-3 transition-transform duration-300 ease-luxe hover:translate-x-1', typeColors[ev.type]]"
                 >
                   <p class="text-sm font-semibold">{{ ev.title }}</p>
-                  <p class="mt-1 flex items-center gap-1 text-xs opacity-80">
+                  <p v-if="ev.time" class="mt-1 flex items-center gap-1 text-xs opacity-80">
                     <ClockIcon class="h-3.5 w-3.5" /> {{ ev.time }}
                   </p>
-                  <p class="mt-0.5 flex items-center gap-1 text-xs opacity-80">
+                  <p v-if="ev.location" class="mt-0.5 flex items-center gap-1 text-xs opacity-80">
                     <MapPinIcon class="h-3.5 w-3.5" /> {{ ev.location }}
                   </p>
+                  <p v-if="ev.description" class="mt-2 text-xs leading-relaxed opacity-90">{{ ev.description }}</p>
                 </div>
               </div>
               <p v-else class="text-sm text-navy-500">No events on this day.</p>
@@ -215,7 +220,7 @@ const selectedEvents = computed(() => (selectedDate.value ? eventsForDate(select
 
           <div v-reveal="{ delay: 120 }" class="card">
             <h3 class="mb-4 font-serif text-xl font-bold text-royal-900">Upcoming Events</h3>
-            <div class="max-h-[500px] space-y-3 overflow-y-auto pr-1">
+            <div v-if="upcomingEvents.length" class="max-h-[500px] space-y-3 overflow-y-auto pr-1">
               <div
                 v-for="ev in upcomingEvents"
                 :key="ev.id"

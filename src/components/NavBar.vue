@@ -118,6 +118,9 @@ onUnmounted(() => {
 
           <div v-if="auth.isAuthenticated" ref="userMenuRef" class="relative">
             <button
+              type="button"
+              :aria-expanded="userMenuOpen"
+              aria-label="Open account menu"
               class="flex items-center gap-2 rounded-full border border-royal-100 bg-white/70 py-1 pl-1 pr-2 transition-all duration-300 ease-luxe hover:border-royal-200 hover:bg-white"
               @click="userMenuOpen = !userMenuOpen"
             >
@@ -194,8 +197,11 @@ onUnmounted(() => {
         </div>
 
         <button
+          type="button"
+          :aria-expanded="isOpen"
+          aria-controls="mobile-navigation"
+          :aria-label="isOpen ? 'Close navigation menu' : 'Open navigation menu'"
           class="rounded-lg p-2 text-royal-700 transition-colors duration-300 hover:bg-royal-50 lg:hidden"
-          aria-label="Toggle navigation"
           @click="isOpen = !isOpen"
         >
           <XMarkIcon v-if="isOpen" class="h-6 w-6" />
@@ -211,7 +217,7 @@ onUnmounted(() => {
         leave-from-class="opacity-100 translate-y-0"
         leave-to-class="opacity-0 -translate-y-3"
       >
-        <div v-if="isOpen" class="space-y-1 border-t border-royal-100/70 py-4 lg:hidden">
+        <div v-if="isOpen" id="mobile-navigation" class="space-y-1 border-t border-royal-100/70 py-4 lg:hidden">
           <RouterLink
             v-for="item in navigation"
             :key="item.name"

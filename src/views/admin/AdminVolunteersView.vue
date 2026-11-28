@@ -2,19 +2,40 @@
 import { reactive, ref } from 'vue'
 import AdminModal from '@/components/admin/AdminModal.vue'
 import ConfirmDialog from '@/components/admin/ConfirmDialog.vue'
+import SubroleIcon from '@/components/admin/SubroleIcon.vue'
 import { useChurchStore } from '@/stores/church'
 import {
   CheckCircleIcon,
-  EnvelopeIcon,
+  ComputerDesktopIcon,
   ExclamationTriangleIcon,
+  MusicalNoteIcon,
   PencilSquareIcon,
   PhoneIcon,
   PlusIcon,
   TrashIcon,
   UserGroupIcon,
+  VideoCameraIcon,
 } from '@heroicons/vue/24/outline'
 
 const church = useChurchStore()
+const roleOptions = [
+  { value: 'Musician', icon: MusicalNoteIcon },
+  { value: 'Streaming', icon: VideoCameraIcon },
+  { value: 'Multimedia', icon: ComputerDesktopIcon },
+]
+const volunteerRoles = roleOptions.map((role) => role.value)
+const roleIcons = Object.fromEntries(roleOptions.map((role) => [role.value, role.icon]))
+const musicianSubroles = [
+  'Piano',
+  'Keyboard',
+  'Electone',
+  'Drum',
+  'Electric Bass',
+  'Electric Guitar',
+  'Acoustic Guitar',
+  'Violin',
+]
+const rolesFor = (item) => (Array.isArray(item.roles) ? item.roles : item.role ? [item.role] : [])
 
 const modalOpen = ref(false)
 const editingId = ref(null)
@@ -27,23 +48,21 @@ const deleting = ref(false)
 
 const form = reactive({
   name: '',
-  role: '',
-  email: '',
+  roles: [],
+  subroles: [],
   phone: '',
   joined: '',
   status: 'active',
-  avatar: '',
 })
 
 const resetForm = () => {
   Object.assign(form, {
     name: '',
-    role: '',
-    email: '',
+    roles: [],
+    subroles: [],
     phone: '',
     joined: '',
     status: 'active',
-    avatar: '',
   })
 }
 
@@ -68,12 +87,15 @@ const openEdit = (item) => {
   editingId.value = item.id
   Object.assign(form, {
     name: item.name ?? '',
-    role: item.role ?? '',
-    email: item.email ?? '',
+    roles: rolesFor(item).filter((role) => volunteerRoles.includes(role)),
+    subroles: Array.isArray(item.subroles)
+      ? [...item.subroles]
+      : item.subrole
+        ? [item.subrole]
+        : [],
     phone: item.phone ?? '',
     joined: item.joined ?? '',
     status: item.status ?? 'active',
-    avatar: item.avatar ?? '',
   })
   formError.value = ''
   modalOpen.value = true
@@ -84,8 +106,12 @@ const save = async () => {
     formError.value = 'Please enter the volunteer name.'
     return
   }
-  if (!form.role.trim()) {
-    formError.value = 'Please enter a role.'
+  if (form.roles.length === 0) {
+    formError.value = 'Please choose at least one role.'
+    return
+  }
+  if (form.roles.includes('Musician') && form.subroles.length === 0) {
+    formError.value = 'Please choose at least one musician subrole.'
     return
   }
 
@@ -96,12 +122,12 @@ const save = async () => {
   try {
     const payload = {
       name: form.name.trim(),
-      role: form.role.trim(),
-      email: form.email.trim(),
+      roles: [...form.roles],
+      subroles: form.roles.includes('Musician') ? [...form.subroles] : [],
       phone: form.phone.trim(),
-      joined: form.joined.trim(),
+      joined: String(form.joined).trim(),
       status: form.status,
-      avatar: form.avatar.trim().toUpperCase() || initialsFromName(form.name),
+      avatar: initialsFromName(form.name),
     }
 
     if (editingId.value) {
@@ -191,7 +217,14 @@ const confirmDelete = async () => {
           </div>
           <div class="min-w-0 flex-1">
             <h2 class="truncate font-serif text-base font-bold text-royal-900">{{ item.name }}</h2>
-            <p class="truncate text-sm font-medium text-gold-600">{{ item.role }}</p>
+            <div class="mt-1 flex flex-wrap gap-1">
+              <span v-for="role in rolesFor(item)" :key="role" class="inline-flex items-center gap-1 rounded-full bg-royal-50 px-2 py-0.5 text-[10px] font-semibold text-royal-800">
+                <component :is="roleIcons[role] || UserGroupIcon" class="h-3 w-3" />{{ role }}
+              </span>
+            </div>
+            <p v-if="rolesFor(item).includes('Musician') && (item.subroles?.length || item.subrole)" class="truncate text-xs text-navy-500">
+              {{ (item.subroles?.length ? item.subroles : [item.subrole]).join(', ') }}
+            </p>
             <span
               :class="[
                 'mt-1 inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider',
@@ -204,9 +237,6 @@ const confirmDelete = async () => {
         </div>
 
         <div class="mt-3 flex-1 space-y-1 text-xs text-navy-500">
-          <p v-if="item.email" class="flex items-center gap-1.5 truncate">
-            <EnvelopeIcon class="h-3.5 w-3.5 flex-shrink-0" /> {{ item.email }}
-          </p>
           <p v-if="item.phone" class="flex items-center gap-1.5">
             <PhoneIcon class="h-3.5 w-3.5 flex-shrink-0" /> {{ item.phone }}
           </p>
@@ -238,12 +268,47 @@ const confirmDelete = async () => {
             <input id="vol-name" v-model="form.name" class="input-luxe" placeholder="e.g. Sarah Wijaya" />
           </div>
           <div>
-            <label class="label-luxe" for="vol-role">Role / ministry</label>
-            <input id="vol-role" v-model="form.role" class="input-luxe" placeholder="e.g. Worship Team" />
+            <span class="label-luxe">Roles</span>
+            <div class="grid gap-2 sm:grid-cols-3">
+              <label
+                v-for="role in roleOptions"
+                :key="role.value"
+                :title="role.value"
+                :class="[
+                  'flex min-h-12 cursor-pointer items-center justify-center rounded-xl border px-3 py-2 transition-all focus-within:ring-2 focus-within:ring-gold-300 focus-within:ring-offset-2',
+                  form.roles.includes(role.value) ? 'border-royal-300 bg-royal-50 text-royal-900 shadow-sm' : 'border-royal-100 bg-white text-navy-600 hover:border-royal-200',
+                ]"
+              >
+                <input v-model="form.roles" type="checkbox" :value="role.value" class="sr-only" />
+                <span
+                  :class="[
+                    'flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg',
+                    form.roles.includes(role.value) ? 'bg-gold-100 text-royal-900' : 'bg-royal-50 text-royal-700',
+                  ]"
+                >
+                  <component :is="role.icon" class="h-5 w-5" />
+                </span>
+                <span class="sr-only">{{ role.value }}</span>
+              </label>
+            </div>
           </div>
-          <div>
-            <label class="label-luxe" for="vol-email">Email</label>
-            <input id="vol-email" v-model="form.email" type="email" class="input-luxe" placeholder="name@email.com" />
+          <div v-if="form.roles.includes('Musician')">
+            <span class="label-luxe">Musician subroles</span>
+            <div class="grid grid-cols-4 gap-2 sm:grid-cols-4">
+              <label
+                v-for="subrole in musicianSubroles"
+                :key="subrole"
+                :title="subrole"
+                :class="[
+                  'flex min-h-[76px] cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 transition-all focus-within:ring-2 focus-within:ring-gold-300 focus-within:ring-offset-2',
+                  form.subroles.includes(subrole) ? 'border-gold-300 bg-gold-50 text-navy-900 shadow-sm' : 'border-royal-100 bg-white text-navy-600 hover:border-gold-200',
+                ]"
+              >
+                <input v-model="form.subroles" type="checkbox" :value="subrole" class="sr-only" />
+                <SubroleIcon class="h-7 w-7" :name="subrole" />
+                <span class="text-center text-[9px] font-medium leading-tight sm:text-[10px]">{{ subrole }}</span>
+              </label>
+            </div>
           </div>
           <div>
             <label class="label-luxe" for="vol-phone">Phone</label>
@@ -251,7 +316,7 @@ const confirmDelete = async () => {
           </div>
           <div>
             <label class="label-luxe" for="vol-joined">Serving since</label>
-            <input id="vol-joined" v-model="form.joined" class="input-luxe" placeholder="e.g. 2022" />
+            <input id="vol-joined" v-model="form.joined" type="number" min="1900" :max="new Date().getFullYear()" class="input-luxe" placeholder="e.g. 2022" />
           </div>
           <div>
             <label class="label-luxe" for="vol-status">Status</label>
@@ -259,16 +324,6 @@ const confirmDelete = async () => {
               <option value="active">Active</option>
               <option value="inactive">Inactive</option>
             </select>
-          </div>
-          <div class="sm:col-span-2">
-            <label class="label-luxe" for="vol-avatar">Initials (optional)</label>
-            <input
-              id="vol-avatar"
-              v-model="form.avatar"
-              maxlength="2"
-              class="input-luxe uppercase"
-              placeholder="Auto-generated from name"
-            />
           </div>
         </div>
 
