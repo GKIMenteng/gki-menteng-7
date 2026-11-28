@@ -1,0 +1,128 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------------------------------------------------------------------
+    // Helpers
+    // ---------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Admins are granted either through an `admin: true` custom claim or by
+    // having a document in the `admins` collection. Create the first admin
+    // document from the Firebase console to bootstrap access.
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.get('admin', false) == true ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function userFields() {
+      return [
+        'uid',
+        'displayName',
+        'email',
+        'photoURL',
+        'emailVerified',
+        'providers',
+        'role',
+        'createdAt',
+        'updatedAt',
+        'lastLoginAt'
+      ];
+    }
+
+    function hasValidProfileShape() {
+      let data = request.resource.data;
+      return data.keys().hasOnly(userFields())
+        && data.uid == request.auth.uid
+        && data.email == request.auth.token.email
+        && data.displayName is string
+        && data.displayName.size() <= 100
+        && data.email is string
+        && data.email.size() <= 254
+        && data.photoURL is string
+        && data.photoURL.size() <= 500
+        && data.emailVerified is bool
+        && data.providers is list
+        && data.providers.size() <= 10
+        && data.updatedAt is timestamp
+        && data.lastLoginAt is timestamp;
+    }
+
+    function isValidCreate() {
+      let data = request.resource.data;
+      return hasValidProfileShape()
+        && data.role == 'member'
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUpdate() {
+      let data = request.resource.data;
+      return hasValidProfileShape()
+        && data.uid == resource.data.uid
+        && data.email == resource.data.email
+        && data.role == resource.data.role
+        && data.createdAt == resource.data.createdAt;
+    }
+
+    // ---------------------------------------------------------------------
+    // User profiles
+    // ---------------------------------------------------------------------
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if (isOwner(userId) && isValidCreate()) || isAdmin();
+      allow update: if (isOwner(userId) && isValidUpdate()) || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // ---------------------------------------------------------------------
+    // Admin allow-list
+    // ---------------------------------------------------------------------
+    match /admins/{adminId} {
+      // Users may check their own admin status; admins can read the list.
+      allow read: if isOwner(adminId) || isAdmin();
+
+      // Only existing admins can add or remove admins.
+      // Bootstrap the first admin manually in the Firebase console.
+      allow write: if isAdmin();
+    }
+
+    // ---------------------------------------------------------------------
+    // Public website content (readable by everyone, writable by admins)
+    // ---------------------------------------------------------------------
+    match /news/{newsId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /events/{eventId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /volunteers/{volunteerId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /site/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ---------------------------------------------------------------------
+    // Deny everything else by default
+    // ---------------------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
