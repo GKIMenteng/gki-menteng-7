@@ -277,18 +277,18 @@ const confirmDelete = async () => {
                 :key="role.value"
                 :title="role.value"
                 :class="[
-                  'flex min-h-12 cursor-pointer items-center justify-center rounded-xl border px-3 py-2 transition-all focus-within:ring-2 focus-within:ring-gold-300 focus-within:ring-offset-2',
+                  'flex min-h-10 cursor-pointer items-center justify-center rounded-xl border px-2 py-1.5 transition-all focus-within:ring-2 focus-within:ring-gold-300 focus-within:ring-offset-2 sm:min-h-12 sm:px-3 sm:py-2',
                   form.roles.includes(role.value) ? 'border-royal-300 bg-royal-50 text-royal-900 shadow-sm' : 'border-royal-100 bg-white text-navy-600 hover:border-royal-200',
                 ]"
               >
                 <input v-model="form.roles" type="checkbox" :value="role.value" class="sr-only" />
                 <span
                   :class="[
-                    'flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg',
+                    'flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg sm:h-9 sm:w-9',
                     form.roles.includes(role.value) ? 'bg-gold-100 text-royal-900' : 'bg-royal-50 text-royal-700',
                   ]"
                 >
-                  <component :is="role.icon" class="h-5 w-5" />
+                  <component :is="role.icon" class="h-4 w-4 sm:h-5 sm:w-5" />
                 </span>
                 <span class="sr-only">{{ role.value }}</span>
               </label>
@@ -296,19 +296,19 @@ const confirmDelete = async () => {
           </div>
           <div v-if="form.roles.includes('Musician')">
             <span class="label-luxe">Musician subroles</span>
-            <div class="grid grid-cols-4 gap-2 sm:grid-cols-4">
+            <div class="grid grid-cols-4 gap-1.5 sm:gap-2">
               <label
                 v-for="subrole in musicianSubroles"
                 :key="subrole"
                 :title="subrole"
                 :class="[
-                  'flex min-h-[76px] cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 transition-all focus-within:ring-2 focus-within:ring-gold-300 focus-within:ring-offset-2',
+                  'flex min-h-[60px] cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border px-1 py-1.5 transition-all focus-within:ring-2 focus-within:ring-gold-300 focus-within:ring-offset-2 sm:min-h-[76px] sm:py-2',
                   form.subroles.includes(subrole) ? 'border-gold-300 bg-gold-50 text-navy-900 shadow-sm' : 'border-royal-100 bg-white text-navy-600 hover:border-gold-200',
                 ]"
               >
                 <input v-model="form.subroles" type="checkbox" :value="subrole" class="sr-only" />
-                <SubroleIcon class="h-7 w-7" :name="subrole" />
-                <span class="text-center text-[9px] font-medium leading-tight sm:text-[10px]">{{ subrole }}</span>
+                <SubroleIcon class="h-6 w-6 sm:h-7 sm:w-7" :name="subrole" />
+                <span class="text-center text-[8px] font-medium leading-tight sm:text-[10px]">{{ subrole }}</span>
               </label>
             </div>
           </div>

@@ -49,9 +49,9 @@ onUnmounted(() => {
           class="w-full rounded-2xl bg-white shadow-luxury transition-transform duration-300 ease-luxe"
           :class="size"
         >
-          <div class="flex items-start justify-between gap-4 border-b border-royal-50 px-6 py-4">
+          <div class="flex items-start justify-between gap-3 border-b border-royal-50 px-4 py-3.5 sm:gap-4 sm:px-6 sm:py-4">
             <div>
-              <h2 class="font-serif text-xl font-bold text-royal-900">{{ title }}</h2>
+              <h2 class="font-serif text-lg font-bold text-royal-900 sm:text-xl">{{ title }}</h2>
               <p v-if="subtitle" class="mt-1 text-sm text-navy-500">{{ subtitle }}</p>
             </div>
             <button
@@ -63,7 +63,7 @@ onUnmounted(() => {
               <XMarkIcon class="h-5 w-5" />
             </button>
           </div>
-          <div class="max-h-[75vh] overflow-y-auto px-6 py-5">
+          <div class="max-h-[85vh] overflow-y-auto px-4 py-4 sm:max-h-[75vh] sm:px-6 sm:py-5">
             <slot />
           </div>
         </div>

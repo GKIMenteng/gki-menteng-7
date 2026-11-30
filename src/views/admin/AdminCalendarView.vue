@@ -17,10 +17,11 @@ import {
 } from '@heroicons/vue/24/outline'
 
 const church = useChurchStore()
-const volunteerRoles = ['Musician', 'Multimedia', 'Streaming']
+const volunteerRoles = ['Musician', 'Multimedia', 'Soundman', 'Streaming']
 const volunteerGroups = [
   { role: 'Musician', required: true },
   { role: 'Multimedia', required: true },
+  { role: 'Soundman', required: true },
   { role: 'Streaming', required: false },
 ]
 const rolesFor = (volunteer) =>
@@ -58,7 +59,7 @@ const form = reactive({
   location: '',
   type: 'worship',
   description: '',
-  volunteerAssignments: { Musician: [], Multimedia: [], Streaming: [] },
+  volunteerAssignments: { Musician: [], Multimedia: [], Soundman: [], Streaming: [] },
 })
 
 const resetForm = () => {
@@ -69,7 +70,7 @@ const resetForm = () => {
     location: '',
     type: 'worship',
     description: '',
-    volunteerAssignments: { Musician: [], Multimedia: [], Streaming: [] },
+    volunteerAssignments: { Musician: [], Multimedia: [], Soundman: [], Streaming: [] },
   })
 }
 
@@ -93,6 +94,7 @@ const openEdit = (item) => {
     volunteerAssignments: {
       Musician: [...(item.volunteerAssignments?.Musician ?? [])],
       Multimedia: [...(item.volunteerAssignments?.Multimedia ?? [])],
+      Soundman: [...(item.volunteerAssignments?.Soundman ?? [])],
       Streaming: [...(item.volunteerAssignments?.Streaming ?? [])],
     },
   })
@@ -109,8 +111,8 @@ const save = async () => {
     formError.value = 'Please choose a date.'
     return
   }
-  if (!form.volunteerAssignments.Musician.length || !form.volunteerAssignments.Multimedia.length) {
-    formError.value = 'Choose at least one active Musician and one active Multimedia volunteer.'
+  if (!form.volunteerAssignments.Musician.length || !form.volunteerAssignments.Multimedia.length || !form.volunteerAssignments.Soundman.length) {
+    formError.value = 'Choose at least one active Musician, Multimedia, and Soundman volunteer.'
     return
   }
 
@@ -129,6 +131,7 @@ const save = async () => {
       volunteerAssignments: {
         Musician: [...form.volunteerAssignments.Musician],
         Multimedia: [...form.volunteerAssignments.Multimedia],
+        Soundman: [...form.volunteerAssignments.Soundman],
         Streaming: [...form.volunteerAssignments.Streaming],
       },
     }
@@ -302,7 +305,7 @@ const formatDate = (value) => {
         <section class="space-y-3 rounded-2xl border border-royal-100 bg-navy-50/60 p-4 sm:p-5">
           <div>
             <h3 class="font-serif text-lg font-bold text-royal-900">Serving team</h3>
-            <p class="mt-1 text-xs leading-relaxed text-navy-500">Choose active volunteers from your volunteer list. Musician and Multimedia are required; Streaming is optional.</p>
+            <p class="mt-1 text-xs leading-relaxed text-navy-500">Choose active volunteers from your volunteer list. Musician, Multimedia, and Soundman are required; Streaming is optional.</p>
           </div>
 
           <div v-for="group in volunteerGroups" :key="group.role" class="rounded-xl border border-royal-100 bg-white p-3 sm:p-4">

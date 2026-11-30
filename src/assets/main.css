@@ -269,3 +269,59 @@
     transform: none;
   }
 }
+
+@media (max-width: 640px) {
+  html {
+    font-size: 15px;
+  }
+
+  .admin-panel,
+  .card:not([class~="!p-0"]) {
+    padding: 1rem !important;
+    border-radius: 1rem;
+  }
+
+  .section-title {
+    font-size: 1.65rem;
+    line-height: 1.2;
+  }
+
+  .eyebrow {
+    font-size: 0.7rem;
+    letter-spacing: 0.16em;
+  }
+
+  .btn-primary,
+  .btn-gold {
+    min-height: 2.6rem;
+    padding: 0.65rem 1rem;
+    font-size: 0.875rem;
+  }
+
+  .btn-outline,
+  .btn-danger {
+    min-height: 2.45rem;
+    padding: 0.55rem 0.75rem;
+    font-size: 0.8125rem;
+  }
+
+  .label-luxe {
+    font-size: 0.8125rem;
+  }
+
+  .input-luxe {
+    min-height: 2.5rem;
+    padding: 0.55rem 0.75rem;
+    font-size: 0.875rem;
+  }
+
+  .rich-toolbar-button {
+    min-height: 2rem;
+    min-width: 2rem;
+  }
+
+  .min-h-screen > .mx-auto.max-w-7xl.px-4.py-16 {
+    padding-top: 2.75rem;
+    padding-bottom: 2.75rem;
+  }
+}

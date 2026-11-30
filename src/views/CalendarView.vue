@@ -40,7 +40,7 @@ const calendarDays = computed(() => {
 
 const eventsForDate = (dateStr) => store.displayEvents.filter((e) => e.date === dateStr)
 const eventTeamFor = (event) =>
-  ['Musician', 'Multimedia', 'Streaming']
+  ['Musician', 'Multimedia', 'Soundman', 'Streaming']
     .map((role) => ({
       role,
       names: (event.volunteerAssignments?.[role] ?? [])
